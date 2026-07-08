@@ -1,0 +1,506 @@
+@model List<JwtAuth.Models.FileItem>
+@{
+    ViewData["Title"] = "文件上传/下载";
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <!-- Bootstrap 4 -->
+    <link href="/lib/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            margin-top: 30px;
+            width: 95%;
+            margin: auto;
+            overflow: visible;
+        }
+
+        h2 {
+            color: #5a6268;
+        }
+
+        .custom-style {
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 5px;
+        }
+
+        .table th, .table td {
+            vertical-align: middle !important;
+        }
+
+        .file-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .file-table {
+            min-width: 760px;
+            table-layout: fixed;
+        }
+
+        .file-name-column {
+            width: 38%;
+        }
+
+        .file-date-column {
+            width: 170px;
+        }
+
+        .file-size-column {
+            width: 120px;
+        }
+
+        .file-actions-column {
+            width: 130px;
+        }
+
+        .file-name-cell {
+            word-break: break-all;
+            overflow-wrap: anywhere;
+        }
+
+        .file-date-cell,
+        .file-size-cell,
+        .file-actions-cell {
+            white-space: nowrap;
+        }
+
+        .file-actions-cell .btn {
+            margin: 2px;
+        }
+
+        .upload-card {
+            background: #fff;
+            border: 1px solid #e3e3e3;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+
+        .preview-column {
+            width: 110px;
+            text-align: center;
+        }
+
+        .image-preview-button {
+            width: 88px;
+            height: 64px;
+            padding: 0;
+            border: 1px solid #d7dde8;
+            border-radius: 4px;
+            background: #fff;
+            cursor: zoom-in;
+            overflow: hidden;
+        }
+
+        .image-preview-thumb {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .video-preview-wrap {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            --play-icon-offset-x: -5px;
+        }
+
+        .video-preview-wrap::after {
+            content: "";
+            position: absolute;
+            left: calc(5% + var(--play-icon-offset-x));
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.55);
+            pointer-events: none;
+        }
+
+        .video-preview-wrap::before {
+            content: "";
+            position: absolute;
+            left: calc(5% + var(--play-icon-offset-x) - 3px);
+            top: 50%;
+            z-index: 1;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-left: 9px solid #fff;
+            pointer-events: none;
+        }
+
+        .image-preview-mask {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(0, 0, 0, 0.72);
+        }
+
+        .image-preview-mask[hidden] {
+            display: none;
+        }
+
+        .image-preview-panel {
+            position: relative;
+            max-width: min(1100px, 96vw);
+            max-height: 90vh;
+            padding: 42px 16px 16px;
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        .image-preview-full {
+            max-width: 100%;
+            max-height: 78vh;
+            object-fit: contain;
+            display: block;
+        }
+
+        .image-preview-full[hidden] {
+            display: none;
+        }
+
+        .image-preview-close {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            border: 0;
+            border-radius: 50%;
+            color: #333;
+            background: #f1f3f5;
+            font-size: 22px;
+            line-height: 30px;
+            cursor: pointer;
+        }
+
+        @@media (max-width: 768px) {
+            .container {
+                width: 100%;
+                padding: 8px;
+                border-left: 0;
+                border-right: 0;
+                border-radius: 0;
+            }
+
+            .custom-style {
+                padding: 10px;
+            }
+
+            .file-table-wrap {
+                overflow-x: visible;
+            }
+
+            .file-table {
+                min-width: 0;
+                width: 100%;
+                border: 0;
+            }
+
+            .file-table thead {
+                display: none;
+            }
+
+            .file-table,
+            .file-table tbody {
+                display: block;
+                width: 100%;
+            }
+
+            .file-table tr {
+                display: grid;
+                grid-template-columns: 96px minmax(0, 1fr) auto;
+                grid-template-areas:
+                    "preview name name"
+                    "preview date size"
+                    "preview actions actions";
+                column-gap: 10px;
+                row-gap: 4px;
+                align-items: center;
+                margin-bottom: 8px;
+                padding: 8px;
+                border: 1px solid #dee2e6;
+                border-radius: 6px;
+                background: #fff;
+            }
+
+            .file-table td {
+                display: block;
+                width: auto;
+                padding: 0;
+                border: 0 !important;
+            }
+
+            .file-table td::before {
+                content: none;
+            }
+
+            .preview-column {
+                grid-area: preview;
+                width: 96px;
+                text-align: center;
+            }
+
+            .image-preview-button {
+                width: 88px;
+                height: 64px;
+            }
+
+            .file-name-cell {
+                grid-area: name;
+                font-weight: 600;
+                line-height: 1.35;
+                word-break: break-all;
+                overflow-wrap: anywhere;
+            }
+
+            .file-date-cell {
+                grid-area: date;
+                color: #6c757d;
+                font-size: 12px;
+            }
+
+            .file-size-cell {
+                grid-area: size;
+                color: #6c757d;
+                font-size: 12px;
+                text-align: right;
+            }
+
+            .file-date-cell,
+            .file-size-cell,
+            .file-actions-cell {
+                white-space: nowrap;
+            }
+
+            .file-actions-cell {
+                grid-area: actions;
+            }
+
+            .file-actions-cell .btn {
+                min-width: 58px;
+                margin: 2px 6px 0 0;
+                padding: 3px 8px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-light mb-4">
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav">
+                <li class="nav-item active">
+                    <a class="nav-link" href="/Files/Index">文件管理</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+    <div class="container custom-style">
+        <h2>@ViewData["Title"]</h2>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="upload-card">
+                    <form method="post" enctype="multipart/form-data" action="/Files/UploadFile">
+                        <div class="form-group">
+                            <label for="files"><strong>选择文件上传（可多选）</strong></label>
+                            <input type="file" name="files" id="files" class="form-control-file" multiple />
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">上传文件</button>
+                    </form>
+                    @if (TempData["Message"] != null)
+                    {
+                        <div class="alert alert-success mt-3">@TempData["Message"]</div>
+                    }
+                </div>
+            </div>
+            <div class="col-md-12">
+                <h3 class="mb-3">文件列表</h3>
+                @if (Model != null && Model.Count > 0)
+                {
+                    <div class="file-table-wrap">
+                    <table class="table table-striped table-bordered shadow-sm file-table">
+                        <thead class="table-dark">
+                            <tr>
+                                <th class="preview-column">预览</th>
+                                <th class="file-name-column">名称</th>
+                                <th class="file-date-column">日期</th>
+                                <th class="file-size-column">大小 (字节)</th>
+                                <th class="file-actions-column">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            @foreach (var file in Model)
+            {
+                var extension = System.IO.Path.GetExtension(file.Name);
+                var isImage = string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(extension, ".png", StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(extension, ".gif", StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(extension, ".bmp", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".webp", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".avif", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".ico", StringComparison.OrdinalIgnoreCase);
+                var isVideo = string.Equals(extension, ".mp4", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".webm", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".ogg", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".ogv", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".mov", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(extension, ".m4v", StringComparison.OrdinalIgnoreCase);
+                var previewUrl = "/uploads/" + System.Uri.EscapeDataString(file.Name);
+                var videoPreviewUrl = previewUrl + "#t=0.1";
+                <tr>
+                    <td class="preview-column" data-label="预览">
+                        @if (isImage)
+                        {
+                            <button type="button" class="image-preview-button js-file-preview" data-preview-type="image" data-preview-src="@previewUrl" data-preview-name="@file.Name" title="点击放大预览">
+                                <img src="@previewUrl" alt="@file.Name 预览" class="image-preview-thumb" loading="lazy" />
+                            </button>
+                        }
+                        else if (isVideo)
+                        {
+                            <button type="button" class="image-preview-button js-file-preview" data-preview-type="video" data-preview-src="@previewUrl" data-preview-name="@file.Name" title="点击放大预览">
+                                <span class="video-preview-wrap">
+                                    <video src="@videoPreviewUrl" class="image-preview-thumb" preload="metadata" muted playsinline></video>
+                                </span>
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td class="file-name-cell" data-label="名称">@file.Name</td>
+                                    <td class="file-date-cell" data-label="日期">@file.CreationTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                    <td class="file-size-cell" data-label="大小">@file.DisplaySize</td>
+                                    <td class="file-actions-cell" data-label="操作">
+                                        <a href="@Url.Action("DownloadFile", "Files", new { filename = file.Name })" class="btn btn-sm btn-primary">下载</a>
+                                        <a href="@Url.Action("DeleteFile", "Files", new { filename = file.Name })" class="btn btn-sm btn-danger">删除</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-info">暂无文件。</div>
+                }
+            </div>
+        </div>
+    </div>
+    <!-- Bootstrap JS -->
+    <script src="/lib/jquery-3.6.0.min.js"></script>
+    <script src="/lib/bootstrap.bundle.min.js"></script>
+    <div id="imagePreviewMask" class="image-preview-mask" hidden>
+        <div class="image-preview-panel" role="dialog" aria-modal="true" aria-label="图片预览">
+            <button type="button" id="imagePreviewClose" class="image-preview-close" aria-label="关闭">&times;</button>
+            <img id="imagePreviewFull" class="image-preview-full" alt="" />
+            <video id="videoPreviewFull" class="image-preview-full" controls playsinline hidden></video>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var mask = document.getElementById('imagePreviewMask');
+            var fullImage = document.getElementById('imagePreviewFull');
+            var fullVideo = document.getElementById('videoPreviewFull');
+            var closeButton = document.getElementById('imagePreviewClose');
+
+            if (!mask || !fullImage || !fullVideo || !closeButton) {
+                return;
+            }
+
+            function closePreview() {
+                mask.hidden = true;
+                fullImage.removeAttribute('src');
+                fullImage.alt = '';
+                fullImage.hidden = false;
+                fullVideo.pause();
+                fullVideo.removeAttribute('src');
+                fullVideo.hidden = true;
+                fullVideo.load();
+            }
+
+            document.querySelectorAll('.js-file-preview').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var previewType = button.getAttribute('data-preview-type') || 'image';
+                    var previewSrc = button.getAttribute('data-preview-src') || '';
+                    var previewName = button.getAttribute('data-preview-name') || '文件';
+
+                    if (previewType === 'video') {
+                        fullImage.hidden = true;
+                        fullImage.removeAttribute('src');
+                        fullVideo.hidden = false;
+                        fullVideo.src = previewSrc;
+                        fullVideo.load();
+                    } else {
+                        fullVideo.pause();
+                        fullVideo.hidden = true;
+                        fullVideo.removeAttribute('src');
+                        fullVideo.load();
+                        fullImage.hidden = false;
+                        fullImage.src = previewSrc;
+                        fullImage.alt = previewName + ' 预览';
+                    }
+
+                    mask.hidden = false;
+                    closeButton.focus();
+                });
+            });
+
+            closeButton.addEventListener('click', closePreview);
+            mask.addEventListener('click', function (event) {
+                if (event.target === mask) {
+                    closePreview();
+                }
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !mask.hidden) {
+                    closePreview();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
+
+@if ((int)ViewBag.TotalPages > 1)
+{
+    <nav>
+        <ul class="pagination justify-content-center">
+            @for (int i = 1; i <= (int)ViewBag.TotalPages; i++)
+            {
+                <li class="page-item @(i == (int)ViewBag.CurrentPage ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Index", "Files", new { page = i })">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}
